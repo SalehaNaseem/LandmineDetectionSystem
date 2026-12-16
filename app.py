@@ -14,8 +14,11 @@ st.warning(
     "Never use this to decide whether an area is safe or to handle objects."
 )
 
-MODEL_PATH   = Path("models/best.pt")
-DOCS_DIR     = Path("docs/s1")
+# ── best.pt is in the SAME folder as app.py ──────────────
+BASE_DIR     = Path(__file__).resolve().parent
+MODEL_PATH   = BASE_DIR / "best.pt"
+DOCS_DIR     = BASE_DIR / "docs" / "s1"
+
 CLASS_NAMES  = {0: "Surface", 1: "Shallow", 2: "Deep"}
 CLASS_COLORS = {0: "#4C9AFF", 1: "#FFB020", 2: "#FF5C5C"}
 
@@ -24,7 +27,8 @@ def load_model():
     return YOLO(str(MODEL_PATH))
 
 if not MODEL_PATH.exists():
-    st.error("❌ `models/best.pt` not found. Put your downloaded best.pt in `models/`.")
+    st.error(f"❌ `best.pt` not found at `{MODEL_PATH}`. "
+             "Make sure best.pt is in the same folder as app.py.")
     st.stop()
 
 model = load_model()
@@ -44,7 +48,6 @@ if uploaded is not None:
     with col1:
         st.image(img, caption="Input image", use_container_width=True)
 
-    # ── Run prediction ────────────────────────────────────
     r = model.predict(img, conf=conf_thresh, imgsz=352, verbose=False)[0]
     annotated = r.plot()[..., ::-1]
 
@@ -66,7 +69,7 @@ if uploaded is not None:
     df = pd.DataFrame(detections)
 
     # ══════════════════════════════════════════════════════
-    # 2. PREDICTION SUMMARY (class + confidence)
+    # 2. PREDICTION SUMMARY — class + confidence
     # ══════════════════════════════════════════════════════
     st.header("2. Prediction Summary")
 
@@ -74,7 +77,6 @@ if uploaded is not None:
         st.error("🚫 **No landmine detected** above the confidence threshold. "
                  "Try lowering the confidence slider.")
     else:
-        # Main predicted class = class with highest total confidence
         main_class = df.groupby("class")["conf"].sum().idxmax()
         main_conf  = df[df["class"] == main_class]["conf"].max()
 
@@ -85,7 +87,6 @@ if uploaded is not None:
         m2.metric("Highest Confidence", f"{main_conf:.2%}")
         m3.metric("Total Detections", len(df))
 
-        # Per-detection table
         st.subheader("All detections")
         show_df = df[["class", "conf", "x1", "y1", "x2", "y2"]].copy()
         show_df["conf"] = show_df["conf"].apply(lambda x: f"{x:.2%}")
@@ -184,7 +185,7 @@ if DOCS_DIR.exists():
                 st.image(str(p), caption=caption, use_container_width=True)
             shown += 1
     if shown == 0:
-        st.info("Add plots in `docs/s1/` to show model results here.")
+        st.info("Add plots to `docs/s1/` to show training results here.")
 else:
     st.info("Add `docs/s1/` folder to show training results here.")
 
